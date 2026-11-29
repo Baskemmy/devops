@@ -1,61 +1,72 @@
+# My Java Build Tools Setup
+
+I used Homebrew on the Ubuntu VM to set up Java and the build tools for my Java projects. I started with OpenJDK 17:
+
+```bash
 brew install openjdk@17
-sudo ln -sfn /usr/local/opt/openjdk@17/libexec/openjdk.jdk /Library/Java/JavaVirtualMachines/openjdk.jdk Did not work on linux. It is a mac command
 java -version
-java
-echo "$(brew --prefix openjdk@17)/libexec" had to get the path to put in intellij jdk
-history
+```
 
-Installing Maven
-brew install --ignore-dependencies maven to prevent brew from installing conflicting jdk dependencies for maven we already have jdk 
-Did not work, said it is depreciated
+The version check showed OpenJDK 17 installed. I also tried a symlink command I found for registering the JDK, but it used a macOS path (`/Library/Java/JavaVirtualMachines`), so it did not work on Ubuntu. That was a useful reminder to check that an install instruction matches the operating system I'm actually using.
 
-Installing Gradle
+![The macOS JDK symlink command failed on Ubuntu, but Java 17 was installed](../images/Screenshot%20From%202026-11-29%2010-51-01.png)
+
+When I tried selecting the Homebrew JDK path in IntelliJ, the JDK picker said the path did not exist. I had to work out which path IntelliJ expected on Linux.
+
+![IntelliJ did not accept the JDK path I entered](../images/Screenshot%20From%202026-11-29%2010-12-50.png)
+
+## Maven
+
+I tried to install Maven without letting Homebrew install another JDK:
+
+```bash
+brew install --ignore-dependencies maven
+```
+
+Homebrew warned that `--ignore-dependencies` is an unsupported developer option, but Maven still installed. When I first ran `mvn`, it complained that `JAVA_HOME` was not set correctly. I added the OpenJDK path to my `.bashrc`, loaded the file again, and checked it in Nano:
+
+```bash
+echo 'export JAVA_HOME="$(brew --prefix openjdk@17)/libexec"' >> ~/.bashrc
+source ~/.bashrc
+nano ~/.bashrc
+```
+
+After that, I opened my Maven project and ran:
+
+```bash
+mvn package
+```
+
+It finished with `BUILD SUCCESS`. The package step took about 1 minute and 39 seconds in the screenshot.
+
+![My Maven project packaged successfully](../images/Screenshot%20From%202026-11-29%2011-07-36.png)
+
+## Gradle
+
+I installed Gradle with Homebrew too:
+
+```bash
 brew install gradle
+```
 
-"$(brew --prefix gradle)/libexec"
+Homebrew installed Gradle 9.9.3 globally. I had trouble getting the Gradle settings to show up in IntelliJ at first because I was on the Welcome screen rather than inside a project. Once I opened a project, the Gradle project settings were available. The Gradle user home shown there was `/home/bask/.gradle`; that is where Gradle keeps its downloaded files, not where the Gradle program itself is installed. The Homebrew Gradle path I found was:
+
+```text
 /home/linuxbrew/.linuxbrew/opt/gradle/libexec
+```
 
+I then ran into compatibility problems with the Gradle version used by my project. The project wrapper started with Gradle 7.0, and the globally installed Gradle 9 was not a good fit for its older build configuration. I changed `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties` to use Gradle 7.6.4:
 
-That screen only shows General Settings because you opened Settings from the IntelliJ IDEA Welcome/Home screen (indicated by the window title Settings – IntelliJ IDEA Home), where project-specific Gradle distribution settings do not appear until a Gradle project is open.
-(Note: Leave Gradle user home as /home/bask/.gradle—that is where Gradle stores its downloaded dependency cache, not where Gradle itself is installed.)
+```properties
+distributionUrl=https\://services.gradle.org/distributions/gradle-7.6.4-bin.zip
+```
 
-How to Set Your Local Gradle Path
+Then, from the project directory, I ran the wrapper:
 
-1. Open or create a Gradle project from the IntelliJ IDEA Welcome screen first.
-2. Once the project workspace loads, open File > Settings (or press Ctrl + Alt + S).
-3. Go to Build, Execution, Deployment > Build Tools > Gradle.
-4. Under the Gradle Projects section that now appears below General Settings, change Use Gradle from to Specified location and enter:text
-   /home/linuxbrew/.linuxbrew/opt/gradle/libexec
-   Use code with caution.
-5. Set Gradle JVM to 17, then click Apply and OK.
+```bash
+./gradlew build
+```
 
-I've always had issues with gradle
+It downloaded Gradle 7.6.4 and finished with `BUILD SUCCESSFUL` after about 7 minutes and 50 seconds. That was the version change that finally got this project building.
 
-This NoSuchMethodError happens because you are running global Gradle 9 on a project built with older plugins that still call Configuration.getUploadTaskName(), a legacy API that was deprecated in Gradle 7 and removed in Gradle 9.
-
-Fix 1: Use the Project's Gradle Wrapper (Recommended)
-
-Run the wrapper included in your project instead of the global gradle command so it uses the exact Gradle version the project was configured for:
-./gradlew build was what worked to use the specific version of gradle available in that project
-but we had to change the gradle properties
-Because settings.gradle fails to compile before Gradle runs the wrapper task, ./gradlew wrapper cannot update the version automatically. Edit gradle/wrapper/gradle-wrapper.properties directly to switch to Gradle 7.6.4, or set org.gradle.java.home to a JDK 11 path so Gradle 7.0 can run.1.Update Gradle Wrapper URL:2 min.Open gradle/wrapper/gradle-wrapper.properties and change distributionUrl to use gradle-7.6.4-bin.zip:PropertiesdistributionUrl=https\://services.gradle.org/distributions/gradle-7.6.4-bin.zip
-Verification: Run grep distributionUrl gradle/wrapper/gradle-wrapper.properties and confirm gradle-7.6.4-bin.zip appears in the output.2.Run Build Again:1-4 min.Run ./gradlew build from /home/bask/java-app. (If you still have no network access to services.gradle.org, download gradle-7.6.4-bin.zip on another machine, place it in ~/.gradle/wrapper/dists/gradle-7.6.4-bin/<hash>/, and run ./gradlew build --offline.)Verification: The terminal prints BUILD SUCCESSFUL instead of Unsupported class file major version 61.
-
-bask@ubuntu:~/java-app (master)$ ./gradlew build
-Downloading https://services.gradle.org/distributions/gradle-7.6.4-bin.zip
-...........10%............20%............30%...........40%............50%............60%...........70%............80%............90%............100%
-
-Welcome to Gradle 7.6.4!
-
-Here are the highlights of this release:
- - Added support for Java 19.
- - Introduced `--rerun` flag for individual task rerun.
- - Improved dependency block for test suites to be strongly typed.
- - Added a pluggable system for Java toolchains provisioning.
-
-For more details see https://docs.gradle.org/7.6.4/release-notes.html
-
-Starting a Gradle Daemon (subsequent builds will be faster)
-
-BUILD SUCCESSFUL in 7m 50s
-3 actionable tasks: 3 executed
+![The project built successfully with Gradle 7.6.4](../images/Screenshot%20From%202026-11-29%2012-22-35.png)

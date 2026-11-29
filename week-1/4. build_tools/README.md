@@ -1,72 +1,39 @@
-So, before starting any installation on my Linux machine, I had to install a package manager to handle and manage the installations of the packages we would be using.
+# Build Tools on My Ubuntu VM
 
-Homebrew appeared to be a good option for Linux and Mac and that was what I used
-https://brew.sh/
+Before I could install the build tools for the projects, I needed a package manager on Ubuntu. I chose Homebrew, which I had found while looking for an option that worked on Linux and macOS. I followed the [Homebrew installation guide](https://brew.sh/) and then the [Linux setup instructions](https://docs.brew.sh/Homebrew-on-Linux) to add it to my shell environment.
 
-After the installation, we needed to add Homebrew to path so we used the docs
-https://docs.brew.sh/Homebrew-on-Linux
+I added Homebrew to my current terminal session and saved the same setup command in `.bashrc` so it would be available in future terminals:
 
-and got the following command to do just that
+```bash
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> ~/.bashrc
+```
 
+Once `brew` was working, I used it to install the tools I needed. The Java and JavaScript folders contain the details of what I installed and the issues I ran into.
 
+## Keeping my fork and branch in sync
 
+While working through the fork and pull request workflow, I noticed that `git pull` was only updating from my fork. That made sense once I understood the remotes: `origin` points to my fork, while the original `Baskemmy/devops` repo needs its own `upstream` remote.
 
-I just noticed something o
+I started looking for a way to keep the original repo, my fork's `main`, and my PR branch in sync. This is the command I worked out to add the original repo as `upstream`:
 
+```bash
+git remote add upstream https://github.com/Baskemmy/devops.git
+```
 
-I forked but pulling is only pulling my fork
+The sync sequence I worked out was to update local `main` from the original, push it to my fork, then merge `main` into my working branch and push that branch:
 
-By default, git pull only fetches from origin (your fork)—you must add the original repository as an upstream remote and pull specifically from upstream.
-
-Why This Happens
-
-When you clone your fork, Git automatically names your fork origin. It has no connection to the original repository you forked from unless you explicitly add it.
-
-How to Fix It (3 Steps)
-
-1. Add the original repository as upstream:bash
-   git remote add upstream https://github.com
-   Use code with caution.
-   (Replace the URL with the link to the original repository, not your fork.)
-2. Pull directly from upstream instead of origin:bash
-   git pull upstream main
-   Use code with caution.
-   (Use master instead of main if the original repo's default branch is master.)
-3. Push those pulled updates up to your fork on GitHub:
-
-bash
-git push origin main
-Use code with caution.
-(Tip: Going forward, always run git pull upstream main to grab new commits from the original project, then git push origin main to update your fork.)
-If you run into any trouble, paste the output of git remote -v and I can give you the exact commands for your repository!
-
-I started looking for a way to keep the thrree in sync 
-I have the fork, a different banch for pr the three have to be in sync
-
-To keep upstream, your fork's main, and your PR branch all in sync, pull from upstream into main, push main to your fork (origin), and then merge main into your PR branch.
-
-The 3-Step Sync Workflow
-
-(Make sure you have already added the original repo with git remote add upstream <ORIGINAL_REPO_URL>.)
-1. Update your local main from upstream:bash
-git checkout main
+```bash
+git switch main
 git pull upstream main
-Use code with caution.
-2. Push the updated main to your fork (origin):bash
 git push origin main
-Use code with caution.
-(Now upstream/main, local main, and origin/main are 100% identical.)
-3. Bring those updates into your PR branch and push it:bash
-git checkout your-pr-branch
+
+git switch bask-ubuntu
 git merge main
-git push origin your-pr-branch
-Use code with caution.
-(Replace your-pr-branch with your actual branch name. If you prefer a cleaner commit history without merge commits on your PR, use git rebase main and git push --force-with-lease origin your-pr-branch instead of git merge main.)
+git push origin bask-ubuntu
+```
 
-Quick Visual of the Flow
+That way, the changes flow from the original repository to my fork's `main`, and then into the branch I use for my pull request. The Java and JavaScript setup notes below record the tools I installed during this part of the work.
 
-• upstream/main ➔ pull into ➔ local main
-• local main ➔ push to ➔ origin/main (your fork)
-• local main ➔ merge/rebase into ➔ your-pr-branch ➔ push to ➔ origin/your-pr-branch (updates your open PR automatically)
+- [My Java setup](java/README.md)
+- [My JavaScript setup](javascript/README.md)
